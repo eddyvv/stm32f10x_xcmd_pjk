@@ -28,6 +28,10 @@
 #include "stdint.h"
 #include "stdarg.h"
 #include "string.h"
+
+#include "xcmd.h"
+#include "test.h"
+#include "lib_rng.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -48,7 +52,9 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+int cmd_get_char(uint8_t *ch);
+int cmd_put_char(uint8_t ch);
+void xcmd_init( int (*get_c)(uint8_t*), int (*put_c)(uint8_t));
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -62,7 +68,7 @@ void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...);
 uint8_t hello[] = "USART1 is ready...\n";
 uint8_t recv_buf[1] = {0};
 uint8_t aRxBuffer;			//??????
-uint8_t Uart1_RxBuff[256];		//????
+uint8_t Uart1_RxBuff[64];		//????
 uint8_t Uart1_Rx_Cnt = 0;		//??????
 uint8_t	cAlmStr[] = "数据溢出(大于256)\r\n";
 
@@ -102,16 +108,20 @@ int main(void)
   MX_I2C2_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-
-  HAL_UART_Receive_IT(&huart3, (uint8_t*)recv_buf, 13);
-	HAL_UART_Transmit_IT(&huart3, (uint8_t*)hello, sizeof(hello));
+	uart_printf(&huart3,"\r\n");
+	xcmd_init(cmd_get_char, cmd_put_char);
+  test_cmd_init();
+	test_keys_init();
+	
+  HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
+	//HAL_UART_Transmit_IT(&huart3, (uint8_t*)hello, sizeof(hello));
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-      
+      xcmd_task();
       //uart_printf(&huart3,"hello xtic!!!! \n");
       //HAL_Delay(1000);
     /* USER CODE END WHILE */
@@ -161,6 +171,17 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+int cmd_get_char(uint8_t *ch)
+{
+    return uartRdChar(ch);
+}
+
+int cmd_put_char(uint8_t ch)
+{
+    return uartWrChar(ch);
+}
+
 void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...)
 {
     char buf[256];
@@ -171,7 +192,7 @@ void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...)
     HAL_UART_Transmit(huart, (uint8_t *)buf, strlen(buf), HAL_MAX_DELAY);
 }
 
-
+extern RING_ID uartRxRngID;
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
   /* Prevent unused argument(s) compilation warning */
@@ -179,23 +200,22 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
   /* NOTE: This function Should not be modified, when the callback is needed,
            the HAL_UART_TxCpltCallback could be implemented in the user file
    */
- 
-	if(Uart1_Rx_Cnt >= 255)  //????
+	//if(Uart1_Rx_Cnt >= 255)  //????
 	{
-		Uart1_Rx_Cnt = 0;
-		memset(Uart1_RxBuff,0x00,sizeof(Uart1_RxBuff));
-		HAL_UART_Transmit(&huart3, (uint8_t *)&cAlmStr, sizeof(cAlmStr),0xFFFF);	
+		//Uart1_Rx_Cnt = 0;
+		//memset(Uart1_RxBuff,0x00,sizeof(Uart1_RxBuff));
+		//HAL_UART_Transmit(&huart3, (uint8_t *)&cAlmStr, sizeof(cAlmStr),0xFFFF);	
 	}
-	else
+	//else
 	{
 		Uart1_RxBuff[Uart1_Rx_Cnt++] = aRxBuffer;   //??????
-	
+		xrngPutForce(uartRxRngID, (char)aRxBuffer);
 		//if((Uart1_RxBuff[Uart1_Rx_Cnt-1] == 0x0A)&&(Uart1_RxBuff[Uart1_Rx_Cnt-2] == 0x0D)) //?????
-		{
+/*		{
 			HAL_UART_Transmit(&huart3, (uint8_t *)&Uart1_RxBuff, Uart1_Rx_Cnt,0xFFFF); //??????????
 			Uart1_Rx_Cnt = 0;
 			memset(Uart1_RxBuff,0x00,sizeof(Uart1_RxBuff)); //????
-		}
+		}*/
 	}
 	
 	HAL_UART_Receive_IT(&huart3, (uint8_t *)&aRxBuffer, 1);   //???????

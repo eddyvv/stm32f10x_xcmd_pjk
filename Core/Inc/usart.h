@@ -41,7 +41,8 @@ extern UART_HandleTypeDef huart3;
 void MX_USART3_UART_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-
+int uartWrChar(uint8_t data);
+int uartRdChar(uint8_t *cha);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

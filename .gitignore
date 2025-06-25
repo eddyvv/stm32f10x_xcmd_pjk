@@ -20,6 +20,8 @@ xcmder
 *.dep
 *.lst
 *.lnp
+*.iex
+*.hex
 *.sct
 *.uvoptx
 *.uvguix*
