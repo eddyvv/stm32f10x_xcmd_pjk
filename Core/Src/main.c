@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os.h"
 #include "i2c.h"
 #include "usart.h"
 #include "gpio.h"
@@ -59,6 +60,7 @@ void xcmd_init( int (*get_c)(uint8_t*), int (*put_c)(uint8_t));
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
+void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...);
 /* USER CODE END PFP */
@@ -70,7 +72,6 @@ uint8_t recv_buf[1] = {0};
 uint8_t aRxBuffer;			//??????
 uint8_t Uart1_RxBuff[64];		//????
 uint8_t Uart1_Rx_Cnt = 0;		//??????
-uint8_t	cAlmStr[] = "数据溢出(大于256)\r\n";
 
 
 /* USER CODE END 0 */
@@ -117,11 +118,21 @@ int main(void)
 	//HAL_UART_Transmit_IT(&huart3, (uint8_t*)hello, sizeof(hello));
   /* USER CODE END 2 */
 
+  /* Init scheduler */
+  osKernelInitialize();
+
+  /* Call init function for freertos objects (in cmsis_os2.c) */
+  MX_FREERTOS_Init();
+
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
+
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-      xcmd_task();
       //uart_printf(&huart3,"hello xtic!!!! \n");
       //HAL_Delay(1000);
     /* USER CODE END WHILE */
@@ -223,6 +234,27 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
 
 /* USER CODE END 4 */
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM1 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM1) {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
 
 /**
   * @brief  This function is executed in case of error occurrence.

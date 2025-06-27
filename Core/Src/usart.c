@@ -24,7 +24,7 @@
 #include "lib_rng.h"
 #define UART_BUF_SIZE (64)
 
-char    uartRxBuff[UART_BUF_SIZE]; /*´®¿Ú»º´æ*/
+char    uartRxBuff[UART_BUF_SIZE]; /*ï¿½ï¿½ï¿½Ú»ï¿½ï¿½ï¿½*/
 T_Ring  uartRxRng = {0}; 
 RING_ID uartRxRngID = {0};
 /* USER CODE END 0 */
@@ -91,7 +91,7 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     __HAL_AFIO_REMAP_USART3_PARTIAL();
 
     /* USART3 interrupt Init */
-    HAL_NVIC_SetPriority(USART3_IRQn, 3, 0);
+    HAL_NVIC_SetPriority(USART3_IRQn, 5, 0);
     HAL_NVIC_EnableIRQ(USART3_IRQn);
   /* USER CODE BEGIN USART3_MspInit 1 */
 
@@ -142,5 +142,13 @@ int uartRdChar(uint8_t *cha)
 void uartClean(void)
 {
     xrngClear(uartRxRngID);
+}
+
+#include <stdio.h>
+
+int fputc(int ch, FILE  *f)
+{
+	HAL_UART_Transmit(&huart3, (uint8_t*)&ch ,1,1000);
+	return (ch);
 }
 /* USER CODE END 1 */
