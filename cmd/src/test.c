@@ -144,7 +144,13 @@ error:
 
 static int cmd_ctr_q(void* pv)
 {
-    xcmd_print("this is ctr+q\n");
+    xcmd_print("this is ctr+q");
+    return 0;
+}
+
+static int cmd_ctr_c(void* pv)
+{
+    xcmd_print("this is ctr+c");
     return 0;
 }
 
@@ -176,11 +182,11 @@ XCMD_EXPORT_CMD(color,   cmd_print_color, "printf color text")
 static xcmd_t cmds[] = 
 {
 #ifndef ENABLE_XCMD_EXPORT
-    {"history", cmd_history, "show history list", NULL},
-    {"example", cmd_example, "example [-f|-i|-s] [val]", NULL},
-    {"delcmd",  cmd_delete_cmd, "delete cmd [val]", NULL},
-    {"delkey",  cmd_delete_key, "delete key [val]", NULL},
-    {"color",   cmd_print_color, "printf color text", NULL},
+    {"history", cmd_history,     "show history list",        NULL},
+    {"example", cmd_example,     "example [-f|-i|-s] [val]", NULL},
+    {"delcmd",  cmd_delete_cmd,  "delete cmd [val]",         NULL},
+    {"delkey",  cmd_delete_key,  "delete key [val]",         NULL},
+    {"color",   cmd_print_color, "printf color text",        NULL},
 #endif
 };
 
@@ -188,6 +194,7 @@ static xcmd_key_t keys[] =
 {
 #ifndef ENABLE_XCMD_EXPORT
     {KEY_CTR_Q, cmd_ctr_q, "ctr+q", NULL},
+		{KEY_CTR_C, cmd_ctr_c, "ctr+c", NULL},
 #endif
 };
 
