@@ -6,7 +6,6 @@
 *OBJ/
 
 #file
-xcmder
 *.map
 *.bin
 *.elf
@@ -23,6 +22,4 @@ xcmder
 *.iex
 *.hex
 *.sct
-*.uvoptx
-*.uvguix*
 *fatfs.img

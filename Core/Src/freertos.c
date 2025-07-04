@@ -219,7 +219,7 @@ void StartTask03(void *argument)
   /* Infinite loop */
   for(;;)
   {
-		logInfo("logInfo");
+		//logInfo("logInfo");
     osDelay(1000);
   }
   /* USER CODE END StartTask03 */
