@@ -23,7 +23,7 @@
 /* USER CODE BEGIN 0 */
 #define UART_BUF_SIZE (64)
 
-char    uartRxBuff[UART_BUF_SIZE]; /*���ڻ���*/
+char uartRxBuff[UART_BUF_SIZE];
 /* USER CODE END 0 */
 
 UART_HandleTypeDef huart3;

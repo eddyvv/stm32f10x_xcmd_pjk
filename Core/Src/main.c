@@ -110,7 +110,7 @@ int main(void)
 
 	HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
 	userShellInit();
-
+	
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -123,7 +123,7 @@ int main(void)
   osKernelStart();
 
   /* We should never get here as control is now taken by the scheduler */
-
+	uart_printf(&huart3,"hello xtic!!!! \n");
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)

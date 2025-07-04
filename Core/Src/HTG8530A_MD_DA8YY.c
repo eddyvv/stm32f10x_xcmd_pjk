@@ -1,5 +1,3 @@
-
-
 #include "HTG8530A_MD_DA8YY.h"
 #include "i2c.h"
 

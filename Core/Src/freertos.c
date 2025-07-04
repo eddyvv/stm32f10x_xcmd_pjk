@@ -25,7 +25,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "stdio.h"
 #include "shell_port.h"
+#include "log.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -179,7 +182,6 @@ void StartDefaultTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-		shellTask(&shell);
     osDelay(100);
   }
   /* USER CODE END StartDefaultTask */
@@ -198,7 +200,8 @@ __weak void shellTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+		shellTask(&shell);
+    osDelay(100);
   }
   /* USER CODE END shellTask */
 }
@@ -216,7 +219,8 @@ void StartTask03(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osDelay(100);
+		logInfo("logInfo");
+    osDelay(1000);
   }
   /* USER CODE END StartTask03 */
 }
