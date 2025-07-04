@@ -29,10 +29,8 @@
 #include "stdint.h"
 #include "stdarg.h"
 #include "string.h"
+#include "shell_port.h"
 
-#include "xcmd.h"
-#include "test.h"
-#include "lib_rng.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -109,13 +107,10 @@ int main(void)
   MX_I2C2_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-	uart_printf(&huart3,"\r\n");
-	xcmd_init(cmd_get_char, cmd_put_char);
-  test_cmd_init();
-	test_keys_init();
-	
-  HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
-	//HAL_UART_Transmit_IT(&huart3, (uint8_t*)hello, sizeof(hello));
+
+	HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
+	userShellInit();
+
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -183,16 +178,6 @@ void SystemClock_Config(void)
 
 /* USER CODE BEGIN 4 */
 
-int cmd_get_char(uint8_t *ch)
-{
-    return uartRdChar(ch);
-}
-
-int cmd_put_char(uint8_t ch)
-{
-    return uartWrChar(ch);
-}
-
 void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...)
 {
     char buf[256];
@@ -203,7 +188,6 @@ void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...)
     HAL_UART_Transmit(huart, (uint8_t *)buf, strlen(buf), HAL_MAX_DELAY);
 }
 
-extern RING_ID uartRxRngID;
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
   /* Prevent unused argument(s) compilation warning */
@@ -211,25 +195,11 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
   /* NOTE: This function Should not be modified, when the callback is needed,
            the HAL_UART_TxCpltCallback could be implemented in the user file
    */
-	//if(Uart1_Rx_Cnt >= 255)  //????
+	if(huart->Instance == USART3)
 	{
-		//Uart1_Rx_Cnt = 0;
-		//memset(Uart1_RxBuff,0x00,sizeof(Uart1_RxBuff));
-		//HAL_UART_Transmit(&huart3, (uint8_t *)&cAlmStr, sizeof(cAlmStr),0xFFFF);	
+		shellHandler(&shell, aRxBuffer);
+		HAL_UART_Receive_IT(&huart3, (uint8_t *)&aRxBuffer, 1);
 	}
-	//else
-	{
-		Uart1_RxBuff[Uart1_Rx_Cnt++] = aRxBuffer;   //??????
-		xrngPutForce(uartRxRngID, (char)aRxBuffer);
-		//if((Uart1_RxBuff[Uart1_Rx_Cnt-1] == 0x0A)&&(Uart1_RxBuff[Uart1_Rx_Cnt-2] == 0x0D)) //?????
-/*		{
-			HAL_UART_Transmit(&huart3, (uint8_t *)&Uart1_RxBuff, Uart1_Rx_Cnt,0xFFFF); //??????????
-			Uart1_Rx_Cnt = 0;
-			memset(Uart1_RxBuff,0x00,sizeof(Uart1_RxBuff)); //????
-		}*/
-	}
-	
-	HAL_UART_Receive_IT(&huart3, (uint8_t *)&aRxBuffer, 1);   //???????
 }
 
 

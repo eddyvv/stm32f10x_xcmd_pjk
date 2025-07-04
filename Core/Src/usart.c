@@ -21,12 +21,9 @@
 #include "usart.h"
 
 /* USER CODE BEGIN 0 */
-#include "lib_rng.h"
 #define UART_BUF_SIZE (64)
 
 char    uartRxBuff[UART_BUF_SIZE]; /*���ڻ���*/
-T_Ring  uartRxRng = {0}; 
-RING_ID uartRxRngID = {0};
 /* USER CODE END 0 */
 
 UART_HandleTypeDef huart3;
@@ -37,7 +34,7 @@ void MX_USART3_UART_Init(void)
 {
 
   /* USER CODE BEGIN USART3_Init 0 */
-	uartRxRngID = xrngInit(&uartRxRng, uartRxBuff, UART_BUF_SIZE);
+	
   /* USER CODE END USART3_Init 0 */
 
   /* USER CODE BEGIN USART3_Init 1 */
@@ -125,24 +122,6 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 }
 
 /* USER CODE BEGIN 1 */
-int uartWrChar(uint8_t data)
-{
-	return HAL_UART_Transmit(&huart3, (uint8_t *)&data, 1,0xFFFF);	
-}
-
-int uartRdChar(uint8_t *cha)
-{
-    if(xrngGet(uartRxRngID, (char*)cha))
-    {
-        return 1;
-    }
-    return 0;
-}
-
-void uartClean(void)
-{
-    xrngClear(uartRxRngID);
-}
 
 #include <stdio.h>
 

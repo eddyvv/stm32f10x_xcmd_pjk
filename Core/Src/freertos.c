@@ -25,7 +25,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "xcmd.h"
+#include "shell_port.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -54,10 +54,10 @@ const osThreadAttr_t defaultTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* Definitions for myTask02 */
-osThreadId_t myTask02Handle;
-const osThreadAttr_t myTask02_attributes = {
-  .name = "myTask02",
+/* Definitions for letterShellTask */
+osThreadId_t letterShellTaskHandle;
+const osThreadAttr_t letterShellTask_attributes = {
+  .name = "letterShellTask",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
@@ -82,7 +82,7 @@ const osThreadAttr_t myTask04_attributes = {
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void *argument);
-void StartTask02(void *argument);
+void shellTask(void *argument);
 void StartTask03(void *argument);
 void StartTask04(void *argument);
 
@@ -147,8 +147,8 @@ void MX_FREERTOS_Init(void) {
   /* creation of defaultTask */
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
-  /* creation of myTask02 */
-  myTask02Handle = osThreadNew(StartTask02, NULL, &myTask02_attributes);
+  /* creation of letterShellTask */
+  letterShellTaskHandle = osThreadNew(shellTask, (void*) &shell, &letterShellTask_attributes);
 
   /* creation of myTask03 */
   myTask03Handle = osThreadNew(StartTask03, NULL, &myTask03_attributes);
@@ -179,28 +179,28 @@ void StartDefaultTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-		xcmd_task();
+		shellTask(&shell);
     osDelay(100);
   }
   /* USER CODE END StartDefaultTask */
 }
 
-/* USER CODE BEGIN Header_StartTask02 */
+/* USER CODE BEGIN Header_shellTask */
 /**
-* @brief Function implementing the myTask02 thread.
+* @brief Function implementing the letterShellTask thread.
 * @param argument: Not used
 * @retval None
 */
-/* USER CODE END Header_StartTask02 */
-void StartTask02(void *argument)
+/* USER CODE END Header_shellTask */
+__weak void shellTask(void *argument)
 {
-  /* USER CODE BEGIN StartTask02 */
+  /* USER CODE BEGIN shellTask */
   /* Infinite loop */
   for(;;)
   {
-    osDelay(100);
+    osDelay(1);
   }
-  /* USER CODE END StartTask02 */
+  /* USER CODE END shellTask */
 }
 
 /* USER CODE BEGIN Header_StartTask03 */
