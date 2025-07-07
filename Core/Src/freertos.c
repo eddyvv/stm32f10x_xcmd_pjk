@@ -26,6 +26,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "xcmd.h"
+#include "i2c.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -47,10 +48,10 @@
 /* USER CODE BEGIN Variables */
 
 /* USER CODE END Variables */
-/* Definitions for defaultTask */
-osThreadId_t defaultTaskHandle;
-const osThreadAttr_t defaultTask_attributes = {
-  .name = "defaultTask",
+/* Definitions for xcmdShellTask */
+osThreadId_t xcmdShellTaskHandle;
+const osThreadAttr_t xcmdShellTask_attributes = {
+  .name = "xcmdShellTask",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
@@ -144,8 +145,8 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of defaultTask */
-  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+  /* creation of xcmdShellTask */
+  xcmdShellTaskHandle = osThreadNew(StartDefaultTask, NULL, &xcmdShellTask_attributes);
 
   /* creation of myTask02 */
   myTask02Handle = osThreadNew(StartTask02, NULL, &myTask02_attributes);
@@ -180,7 +181,7 @@ void StartDefaultTask(void *argument)
   for(;;)
   {
 		xcmd_task();
-    osDelay(100);
+    osDelay(10);
   }
   /* USER CODE END StartDefaultTask */
 }
@@ -194,11 +195,16 @@ void StartDefaultTask(void *argument)
 /* USER CODE END Header_StartTask02 */
 void StartTask02(void *argument)
 {
+	int i = 0;
+	uint8_t I2C_sendBuf[10] = {0,1,2,3,4,5,6,7,8,9};
   /* USER CODE BEGIN StartTask02 */
   /* Infinite loop */
   for(;;)
   {
-    osDelay(100);
+		//printf("i = %d\r\n", i++);
+		//HAL_I2C_Master_Transmit(&hi2c1, 0x01, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);
+		//HAL_I2C_Master_Transmit(&hi2c2, 0x02, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);
+    osDelay(1000);
   }
   /* USER CODE END StartTask02 */
 }

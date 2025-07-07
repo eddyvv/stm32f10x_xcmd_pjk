@@ -67,12 +67,9 @@ void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-uint8_t hello[] = "USART1 is ready...\n";
-uint8_t recv_buf[1] = {0};
-uint8_t aRxBuffer;			//??????
-uint8_t Uart1_RxBuff[64];		//????
-uint8_t Uart1_Rx_Cnt = 0;		//??????
 
+I2C_AppTypedef I2CIns;
+uint8_t aRxBuffer;
 
 /* USER CODE END 0 */
 
@@ -109,13 +106,16 @@ int main(void)
   MX_I2C2_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-	uart_printf(&huart3,"\r\n");
 	xcmd_init(cmd_get_char, cmd_put_char);
   test_cmd_init();
 	test_keys_init();
+	I2C_InstanceInit(&I2CIns);
 	
   HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
-	//HAL_UART_Transmit_IT(&huart3, (uint8_t*)hello, sizeof(hello));
+	
+
+	HAL_I2C_Slave_Receive_IT(&hi2c1, I2CIns.i2c[0].RxBuf, I2CIns.i2c[0].RxLen);
+	HAL_I2C_Slave_Receive_IT(&hi2c2, I2CIns.i2c[1].RxBuf, I2CIns.i2c[1].RxLen);
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -211,25 +211,12 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
   /* NOTE: This function Should not be modified, when the callback is needed,
            the HAL_UART_TxCpltCallback could be implemented in the user file
    */
-	//if(Uart1_Rx_Cnt >= 255)  //????
+	if(huart->Instance == USART3)
 	{
-		//Uart1_Rx_Cnt = 0;
-		//memset(Uart1_RxBuff,0x00,sizeof(Uart1_RxBuff));
-		//HAL_UART_Transmit(&huart3, (uint8_t *)&cAlmStr, sizeof(cAlmStr),0xFFFF);	
-	}
-	//else
-	{
-		Uart1_RxBuff[Uart1_Rx_Cnt++] = aRxBuffer;   //??????
 		xrngPutForce(uartRxRngID, (char)aRxBuffer);
-		//if((Uart1_RxBuff[Uart1_Rx_Cnt-1] == 0x0A)&&(Uart1_RxBuff[Uart1_Rx_Cnt-2] == 0x0D)) //?????
-/*		{
-			HAL_UART_Transmit(&huart3, (uint8_t *)&Uart1_RxBuff, Uart1_Rx_Cnt,0xFFFF); //??????????
-			Uart1_Rx_Cnt = 0;
-			memset(Uart1_RxBuff,0x00,sizeof(Uart1_RxBuff)); //????
-		}*/
+		
+		HAL_UART_Receive_IT(&huart3, (uint8_t *)&aRxBuffer, 1);
 	}
-	
-	HAL_UART_Receive_IT(&huart3, (uint8_t *)&aRxBuffer, 1);   //???????
 }
 
 

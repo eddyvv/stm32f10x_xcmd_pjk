@@ -38,13 +38,31 @@ extern I2C_HandleTypeDef hi2c2;
 
 /* USER CODE BEGIN Private defines */
 
+typedef struct I2C_Buf
+{
+	uint8_t *RxBuf;
+	uint32_t RxLen;
+	
+	uint8_t *TxBuf;
+	uint8_t *TxLen;
+} I2C_BufTypedef;
+
+typedef struct I2C_App
+{
+	
+	I2C_BufTypedef i2c[2];
+	
+} I2C_AppTypedef;
+
+extern I2C_AppTypedef I2CIns;
+	
 /* USER CODE END Private defines */
 
 void MX_I2C1_Init(void);
 void MX_I2C2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-
+void I2C_InstanceInit(I2C_AppTypedef *i2cins);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

@@ -150,7 +150,13 @@ static int cmd_ctr_q(void* pv)
 
 static int cmd_ctr_c(void* pv)
 {
-    xcmd_print("this is ctr+c");
+    xcmd_print("^C\r\n");
+    return 0;
+}
+
+static int cmd_ctr_l(void* pv)
+{
+    xcmd_exec("clear");
     return 0;
 }
 
@@ -195,6 +201,7 @@ static xcmd_key_t keys[] =
 #ifndef ENABLE_XCMD_EXPORT
     {KEY_CTR_Q, cmd_ctr_q, "ctr+q", NULL},
 		{KEY_CTR_C, cmd_ctr_c, "ctr+c", NULL},
+		{KEY_CTR_L, cmd_ctr_l, "ctr+l", NULL},
 #endif
 };
 

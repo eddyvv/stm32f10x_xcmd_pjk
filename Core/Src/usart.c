@@ -21,10 +21,13 @@
 #include "usart.h"
 
 /* USER CODE BEGIN 0 */
+
+#include <stdio.h>
 #include "lib_rng.h"
+
 #define UART_BUF_SIZE (64)
 
-char    uartRxBuff[UART_BUF_SIZE]; /*���ڻ���*/
+char    uartRxBuff[UART_BUF_SIZE];
 T_Ring  uartRxRng = {0}; 
 RING_ID uartRxRngID = {0};
 /* USER CODE END 0 */
@@ -144,8 +147,7 @@ void uartClean(void)
     xrngClear(uartRxRngID);
 }
 
-#include <stdio.h>
-
+//重定向printf
 int fputc(int ch, FILE  *f)
 {
 	HAL_UART_Transmit(&huart3, (uint8_t*)&ch ,1,1000);

@@ -21,7 +21,9 @@
 #include "i2c.h"
 
 /* USER CODE BEGIN 0 */
-
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 /* USER CODE END 0 */
 
 I2C_HandleTypeDef hi2c1;
@@ -200,5 +202,54 @@ void HAL_I2C_MspDeInit(I2C_HandleTypeDef* i2cHandle)
 }
 
 /* USER CODE BEGIN 1 */
+
+void I2C_InstanceInit(I2C_AppTypedef *i2cins)
+{
+	/* 与FT数据交互 */
+	i2cins->i2c[0].RxBuf = malloc(10);
+	i2cins->i2c[0].RxLen = 10;
+	if(i2cins->i2c[0].RxBuf == NULL)
+		printf("Malloc I2C1 RxBuf Err\r\n");
+	
+	/* 与VU9P数据交互 */
+	i2cins->i2c[1].RxBuf = malloc(10);
+	i2cins->i2c[1].RxLen = 10;
+	if(i2cins->i2c[1].RxBuf == NULL)
+		printf("Malloc I2C2 RxBuf Err\r\n");
+}
+
+void HAL_I2C_SlaveRxCpltCallback(I2C_HandleTypeDef *hi2c)
+{
+	int i = 0;
+	
+	/* 与FT数据交互 */
+	if(hi2c->Instance == I2C1)
+	{
+		printf("i2c1 read data:");
+		for(i = 0; i < I2CIns.i2c[0].RxLen; i++)
+			printf("%d ", I2CIns.i2c[0].RxBuf[i]);
+		printf("\r\n");
+		
+		memset(I2CIns.i2c[0].RxBuf, 0, I2CIns.i2c[0].RxLen);
+		
+		/* 重新开启I2C1中断 */
+		HAL_I2C_Slave_Receive_IT(&hi2c1, I2CIns.i2c[0].RxBuf, I2CIns.i2c[0].RxLen);
+	}
+	
+	/* 与VU9P数据交互 */
+	if(hi2c->Instance == I2C2)
+	{
+		printf("i2c2 read data:");
+		for(i = 0; i < I2CIns.i2c[1].RxLen; i++)
+			printf("%d ", I2CIns.i2c[1].RxBuf[i]);
+		printf("\r\n");
+		
+		memset(I2CIns.i2c[1].RxBuf, 0, I2CIns.i2c[1].RxLen);
+		
+		/* 重新开启I2C2中断 */
+		HAL_I2C_Slave_Receive_IT(&hi2c1, I2CIns.i2c[1].RxBuf, I2CIns.i2c[1].RxLen);
+	}
+}
+
 
 /* USER CODE END 1 */

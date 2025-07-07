@@ -39,11 +39,11 @@ extern   "C" {
 #endif 
 
 #ifndef XCMD_DEFAULT_PROMPT
-#define XCMD_DEFAULT_PROMPT     "->" /*提示符*/
+#define XCMD_DEFAULT_PROMPT     "xcmd:/$" /*提示符*/
 #endif
 
 #ifndef XCMD_DEFAULT_PROMPT_CLOLR
-#define XCMD_DEFAULT_PROMPT_CLOLR   TX_GREEN /*提示符颜色*/
+#define XCMD_DEFAULT_PROMPT_CLOLR   TX_WHITE /*提示符颜色*/
 #endif
 
 #ifndef ENABLE_XCMD_EXPORT
