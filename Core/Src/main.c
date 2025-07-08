@@ -113,7 +113,6 @@ int main(void)
 	
   HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
 	
-
 	HAL_I2C_Slave_Receive_IT(&hi2c1, I2CIns.i2c[0].RxBuf, I2CIns.i2c[0].RxLen);
 	HAL_I2C_Slave_Receive_IT(&hi2c2, I2CIns.i2c[1].RxBuf, I2CIns.i2c[1].RxLen);
   /* USER CODE END 2 */

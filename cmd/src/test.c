@@ -141,6 +141,173 @@ error:
     return -1;
 }
 
+/*********************************/
+
+int g_debug_level=1;
+float g_threshold=1.0f;
+char g_device_name[32] = "DefaultDevice";
+
+typedef struct {
+    const char *name;
+    void *ptr;
+    enum {
+        VAR_TYPE_INT,
+        VAR_TYPE_FLOAT,
+        VAR_TYPE_STRING,
+        VAR_TYPE_BOOL
+    } type;
+    size_t size; // 字符串类型表示缓冲区大小
+		const char *description;  // 描述字段
+} global_var_t;
+
+// 全局变量表
+static global_var_t global_vars[] = {
+    {"g_debug_level", &g_debug_level, VAR_TYPE_INT, 0},
+    {"g_threshold", &g_threshold, VAR_TYPE_FLOAT, 0},
+    {"g_device_name", g_device_name, VAR_TYPE_STRING, sizeof(g_device_name)},
+};
+
+static int setvar_cmd(int argc, char **argv)
+{
+    if (argc != 3) {
+        printf("Usage: setvar <variable_name> <value>\r\n");
+        return -1;
+    }
+
+    char *var_name = argv[1];
+    char *value_str = argv[2];
+    
+    
+    for (size_t i = 0; i < sizeof(global_vars)/sizeof(global_vars[0]); i++) {
+        if (strcmp(global_vars[i].name, var_name) == 0) {
+            // ????,???????
+            switch (global_vars[i].type) {
+                case VAR_TYPE_INT:
+                    *(int *)global_vars[i].ptr = atoi(value_str);
+                    printf("Set %s = %d\r\n", var_name, *(int *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_FLOAT:
+                    *(float *)global_vars[i].ptr = atof(value_str);
+                    printf("Set %s = %.2f\r\n", var_name, *(float *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_STRING:
+                    strncpy((char *)global_vars[i].ptr, value_str, global_vars[i].size-1);
+                    ((char *)global_vars[i].ptr)[global_vars[i].size-1] = '\0';
+                    printf("Set %s = %s\r\n", var_name, (char *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_BOOL:
+                    if (strcmp(value_str, "true") == 0 || strcmp(value_str, "1") == 0) {
+                        *(bool *)global_vars[i].ptr = true;
+                    } else {
+                        *(bool *)global_vars[i].ptr = false;
+                    }
+                    printf("Set %s = %s\r\n", var_name, *(bool *)global_vars[i].ptr ? "true" : "false");
+                    break;
+                default:
+                    printf("Error: Unsupported variable type\r\n");
+                    return -1;
+            }
+            return 0;
+        }
+    }
+    
+    printf("Error: Variable '%s' not found\r\n", var_name);
+    return -1;
+}
+
+static int showvar_cmd(int argc, char **argv)
+{
+    if (argc == 1) {
+        // 显示所有变量及其值
+        printf("Listing all global variables:\r\n");
+        printf("--------------------------------\r\n");
+        
+        for (size_t i = 0; i < sizeof(global_vars)/sizeof(global_vars[0]); i++) {
+            printf("%-20s = ", global_vars[i].name);
+            
+            // 根据类型显示值
+            switch (global_vars[i].type) {
+                case VAR_TYPE_INT:
+                    printf("%d", *(int *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_FLOAT:
+                    printf("%.4f", *(float *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_STRING:
+                    printf("\"%s\"", (char *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_BOOL:
+                    printf("%s", *(bool *)global_vars[i].ptr ? "true" : "false");
+                    break;
+                default:
+                    printf("<unknown type>");
+                    break;
+            }
+            
+            // 如果有描述，显示描述信息
+            if (global_vars[i].description != NULL) {
+                printf("  // %s", global_vars[i].description);
+            }
+            
+            printf("\r\n");
+        }
+        
+        printf("--------------------------------\r\n");
+        printf("Total: %d variables\r\n", (int)(sizeof(global_vars)/sizeof(global_vars[0])));
+        return 0;
+    }
+    
+    if (argc != 2) {
+        printf("Usage: showvar [variable_name]\r\n");
+        printf("       (no argument to list all variables)\r\n");
+        return -1;
+    }
+
+    char *var_name = argv[1];
+    
+    // ????????*,????????
+    if (strcmp(var_name, "*") == 0) {
+        return showvar_cmd(1, NULL); // ?????????
+    }
+    
+    // ?????????????
+    for (size_t i = 0; i < sizeof(global_vars)/sizeof(global_vars[0]); i++) {
+        if (strcmp(global_vars[i].name, var_name) == 0) {
+            printf("%-20s = ", global_vars[i].name);
+            
+            switch (global_vars[i].type) {
+                case VAR_TYPE_INT:
+                    printf("%d", *(int *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_FLOAT:
+                    printf("%.4f", *(float *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_STRING:
+                    printf("\"%s\"", (char *)global_vars[i].ptr);
+                    break;
+                case VAR_TYPE_BOOL:
+                    printf("%s", *(bool *)global_vars[i].ptr ? "true" : "false");
+                    break;
+                default:
+                    printf("<unknown type>");
+                    break;
+            }
+            
+            if (global_vars[i].description != NULL) {
+                printf("  // %s", global_vars[i].description);
+            }
+            
+            printf("\r\n");
+            return 0;
+        }
+    }
+    
+    printf("Error: Variable '%s' not found\r\n", var_name);
+    return -1;
+}
+
+/*********************************/
+
 
 static int cmd_ctr_q(void* pv)
 {
@@ -193,6 +360,8 @@ static xcmd_t cmds[] =
     {"delcmd",  cmd_delete_cmd,  "delete cmd [val]",         NULL},
     {"delkey",  cmd_delete_key,  "delete key [val]",         NULL},
     {"color",   cmd_print_color, "printf color text",        NULL},
+		{"setvar",  setvar_cmd,      "Setting variable values eg: setvar a 5",  NULL},
+		{"showvar", showvar_cmd,      "show var",        NULL},
 #endif
 };
 
