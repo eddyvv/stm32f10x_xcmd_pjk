@@ -202,8 +202,6 @@ void StartTask02(void *argument)
   /* Infinite loop */
   for(;;)
   {
-		uint32_t *uid = (uint32_t*)0x1FFFF7E8; // F1????
-	//printf("uid = 0x%x\r\n", *uid);
 		//printf("i = %d\r\n", i++);
 		//HAL_I2C_Master_Transmit(&hi2c1, 0x01, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);
 		//HAL_I2C_Master_Transmit(&hi2c2, 0x02, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);

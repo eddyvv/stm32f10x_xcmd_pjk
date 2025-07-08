@@ -143,167 +143,252 @@ error:
 
 /*********************************/
 
-int g_debug_level=1;
-float g_threshold=1.0f;
-char g_device_name[32] = "DefaultDevice";
+typedef enum {
+    VAR_TYPE_INT,
+    VAR_TYPE_FLOAT,
+    VAR_TYPE_STRING,
+    VAR_TYPE_BOOL,
+    VAR_TYPE_CUSTOM // 自定义显示/设置的类型
+} VarType;
 
 typedef struct {
-    const char *name;
-    void *ptr;
-    enum {
-        VAR_TYPE_INT,
-        VAR_TYPE_FLOAT,
-        VAR_TYPE_STRING,
-        VAR_TYPE_BOOL
-    } type;
-    size_t size; // 字符串类型表示缓冲区大小
-		const char *description;  // 描述字段
-} global_var_t;
+    const char *name;      // 变量路径名(eg "system.debug_level" 或 "device.config.name")
+    void *ptr;            // 变量指针
+    VarType type;        // 变量类型
+    size_t size;         // 对于字符串、数组表示最大长度
+    const char *desc;    // 变量描述
+    int (*validator)(void *var, const char *value); // 可选验证函数
+    void (*printer)(void *var); // 可选自定义打印函数
+} VarEntry;
 
-// 全局变量表
-static global_var_t global_vars[] = {
-    {"g_debug_level", &g_debug_level, VAR_TYPE_INT, 0},
-    {"g_threshold", &g_threshold, VAR_TYPE_FLOAT, 0},
-    {"g_device_name", g_device_name, VAR_TYPE_STRING, sizeof(g_device_name)},
+// ???????
+typedef struct {
+    int debug_level;
+    float threshold;
+    char name[32];
+    bool enabled;
+} DeviceConfig;
+
+static int g_debug_level = 1;
+static float g_system_temp = 25.5f;
+static DeviceConfig g_device_config = {
+    .debug_level = 2,
+    .threshold = 1.5f,
+    .name = "DefaultDevice",
+    .enabled = true
 };
 
-static int setvar_cmd(int argc, char **argv)
+static VarEntry var_table[] = {
+    {"system.debug", 	    &g_debug_level,                 VAR_TYPE_INT, 		0,      "System debug level (0-3)", NULL, NULL},
+    {"system.temp", 	    &g_system_temp,                 VAR_TYPE_FLOAT, 	0,      "System temperature"},
+    
+    {"device.debug",        &g_device_config.debug_level,   VAR_TYPE_INT,       0,      "Device debug level"},
+    {"device.threshold",    &g_device_config.threshold,     VAR_TYPE_FLOAT,     0,      "Device threshold"},
+    {"device.name",         g_device_config.name,           VAR_TYPE_STRING,    sizeof(g_device_config.name), "Device name"},
+    {"device.enabled",      &g_device_config.enabled,       VAR_TYPE_BOOL,      0,      "Device enabled status"},
+    
+};
+
+static void showvar_print_value(const VarEntry *entry)
 {
-    if (argc != 3) {
-        printf("Usage: setvar <variable_name> <value>\r\n");
+    if (entry->printer)
+		{
+        entry->printer(entry->ptr);
+        return;
+    }
+
+    switch (entry->type)
+		{
+        case VAR_TYPE_INT:
+            printf("%d\r\n", *(int *)entry->ptr);
+            break;
+				
+        case VAR_TYPE_FLOAT:
+            printf("%.4f\r\n", *(float *)entry->ptr);
+            break;
+				
+        case VAR_TYPE_STRING:
+            printf("\"%s\"\r\n", (char *)entry->ptr);
+            break;
+				
+        case VAR_TYPE_BOOL:
+            printf("%s\r\n", *(bool *)entry->ptr ? "true" : "false");
+            break;
+				
+        case VAR_TYPE_CUSTOM:
+            printf("<custom type>\r\n");
+            break;
+    }
+}
+
+int cmd_setvar(int argc, char **argv)
+	{
+    if (argc != 3)
+		{
+        printf("Usage: setvar <variable_path> <value>\r\n");
+        printf("Example: setvar device.name \"NewDevice\"\r\n");
         return -1;
     }
 
-    char *var_name = argv[1];
-    char *value_str = argv[2];
+    const char *var_path = argv[1];
+    const char *value_str = argv[2];
     
-    
-    for (size_t i = 0; i < sizeof(global_vars)/sizeof(global_vars[0]); i++) {
-        if (strcmp(global_vars[i].name, var_name) == 0) {
-            // ????,???????
-            switch (global_vars[i].type) {
+    for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
+		{
+        if (strcmp(var_table[i].name, var_path) == 0)
+				{
+            switch (var_table[i].type)
+						{
                 case VAR_TYPE_INT:
-                    *(int *)global_vars[i].ptr = atoi(value_str);
-                    printf("Set %s = %d\r\n", var_name, *(int *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_FLOAT:
-                    *(float *)global_vars[i].ptr = atof(value_str);
-                    printf("Set %s = %.2f\r\n", var_name, *(float *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_STRING:
-                    strncpy((char *)global_vars[i].ptr, value_str, global_vars[i].size-1);
-                    ((char *)global_vars[i].ptr)[global_vars[i].size-1] = '\0';
-                    printf("Set %s = %s\r\n", var_name, (char *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_BOOL:
-                    if (strcmp(value_str, "true") == 0 || strcmp(value_str, "1") == 0) {
-                        *(bool *)global_vars[i].ptr = true;
-                    } else {
-                        *(bool *)global_vars[i].ptr = false;
+								{
+                    int value = atoi(value_str);
+                    if (var_table[i].validator && !var_table[i].validator(&value, value_str))
+										{
+                        printf("Invalid value for %s\r\n", var_path);
+                        return -1;
                     }
-                    printf("Set %s = %s\r\n", var_name, *(bool *)global_vars[i].ptr ? "true" : "false");
+                    *(int *)var_table[i].ptr = value;
                     break;
-                default:
-                    printf("Error: Unsupported variable type\r\n");
-                    return -1;
+                }
+                
+								case VAR_TYPE_FLOAT:
+								{
+                    float value = atof(value_str);
+                    if (var_table[i].validator && !var_table[i].validator(&value, value_str))
+										{
+                        printf("Invalid value for %s\r\n", var_path);
+                        return -1;
+                    }
+                    *(float *)var_table[i].ptr = value;
+                    break;
+                }
+								
+                case VAR_TYPE_STRING:
+								{
+                    if (strlen(value_str) >= var_table[i].size)
+										{
+                        printf("Value too long, max %zu chars\r\n", var_table[i].size-1);
+                        return -1;
+                    }
+                    strncpy((char *)var_table[i].ptr, value_str, var_table[i].size-1);
+                    ((char *)var_table[i].ptr)[var_table[i].size-1] = '\0';
+                    break;
+                }
+								
+                case VAR_TYPE_BOOL:
+								{
+                    bool value = (strcasecmp(value_str, "true") == 0 || 
+                                 (strcasecmp(value_str, "on") == 0) || 
+                                 (atoi(value_str) != 0));
+                    *(bool *)var_table[i].ptr = value;
+                    break;
+                }
+								
+                case VAR_TYPE_CUSTOM:
+                    if (var_table[i].validator)
+										{
+                        if (!var_table[i].validator(var_table[i].ptr, value_str))
+												{
+                            printf("Invalid value for %s\r\n", var_path);
+                            return -1;
+                        }
+                    }
+                    break;
             }
+            
+            printf("Set %s = ", var_path);
+            showvar_print_value(&var_table[i]);
             return 0;
         }
     }
     
-    printf("Error: Variable '%s' not found\r\n", var_name);
+    printf("Variable '%s' not found\r\n", var_path);
     return -1;
 }
 
-static int showvar_cmd(int argc, char **argv)
+
+int cmd_showvar(int argc, char *argv[])
 {
-    if (argc == 1) {
-        // 显示所有变量及其值
-        printf("Listing all global variables:\r\n");
-        printf("--------------------------------\r\n");
-        
-        for (size_t i = 0; i < sizeof(global_vars)/sizeof(global_vars[0]); i++) {
-            printf("%-20s = ", global_vars[i].name);
-            
-            // 根据类型显示值
-            switch (global_vars[i].type) {
-                case VAR_TYPE_INT:
-                    printf("%d", *(int *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_FLOAT:
-                    printf("%.4f", *(float *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_STRING:
-                    printf("\"%s\"", (char *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_BOOL:
-                    printf("%s", *(bool *)global_vars[i].ptr ? "true" : "false");
-                    break;
-                default:
-                    printf("<unknown type>");
-                    break;
-            }
-            
-            // 如果有描述，显示描述信息
-            if (global_vars[i].description != NULL) {
-                printf("  // %s", global_vars[i].description);
-            }
-            
-            printf("\r\n");
+    if (argc == 1)
+		{
+        // 显示所有变量
+        printf("Available variables:\r\n");
+        printf("===================\r\n");
+        for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
+				{
+            printf("%-20s = ", var_table[i].name);
+            showvar_print_value(&var_table[i]);
         }
-        
-        printf("--------------------------------\r\n");
-        printf("Total: %d variables\r\n", (int)(sizeof(global_vars)/sizeof(global_vars[0])));
         return 0;
     }
     
-    if (argc != 2) {
-        printf("Usage: showvar [variable_name]\r\n");
-        printf("       (no argument to list all variables)\r\n");
+    if (argc != 2)
+		{
+        printf("Usage: showvar [variable_path]\r\n");
         return -1;
     }
 
-    char *var_name = argv[1];
+    const char *var_path = argv[1];
     
-    // ????????*,????????
-    if (strcmp(var_name, "*") == 0) {
-        return showvar_cmd(1, NULL); // ?????????
+    // 支持通配符*
+    if (strcmp(var_path, "*") == 0)
+		{
+        return cmd_showvar(1, NULL);
     }
     
-    // ?????????????
-    for (size_t i = 0; i < sizeof(global_vars)/sizeof(global_vars[0]); i++) {
-        if (strcmp(global_vars[i].name, var_name) == 0) {
-            printf("%-20s = ", global_vars[i].name);
-            
-            switch (global_vars[i].type) {
-                case VAR_TYPE_INT:
-                    printf("%d", *(int *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_FLOAT:
-                    printf("%.4f", *(float *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_STRING:
-                    printf("\"%s\"", (char *)global_vars[i].ptr);
-                    break;
-                case VAR_TYPE_BOOL:
-                    printf("%s", *(bool *)global_vars[i].ptr ? "true" : "false");
-                    break;
-                default:
-                    printf("<unknown type>");
-                    break;
+    // 支持前缀匹配 (如 "device.*")
+    if (strstr(var_path, ".*"))
+		{
+        char path_copy[64];
+        strncpy(path_copy, var_path, sizeof(path_copy)-1);
+        path_copy[sizeof(path_copy)-1] = '\0';
+        
+        char *prefix = strtok(path_copy, ".*");
+        int found = 0;
+        
+        for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
+				{
+            if (strncmp(var_table[i].name, prefix, strlen(prefix)) == 0)
+						{
+                printf("%-20s = ", var_table[i].name);
+                showvar_print_value(&var_table[i]);
+                found = 1;
             }
-            
-            if (global_vars[i].description != NULL) {
-                printf("  // %s", global_vars[i].description);
-            }
-            
-            printf("\r\n");
+        }
+        
+        if (!found)
+				{
+            printf("No variables matching '%s.*'\r\n", prefix);
+            return -1;
+        }
+        return 0;
+    }
+    
+    // 精确查找
+    for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
+		{
+        if (strcmp(var_table[i].name, var_path) == 0)
+				{
+            printf("%-20s = ", var_table[i].name);
+            showvar_print_value(&var_table[i]);
             return 0;
         }
     }
     
-    printf("Error: Variable '%s' not found\r\n", var_name);
+    printf("Variable '%s' not found\r\n", var_path);
     return -1;
+}
+
+int cmd_showuid(int argc, char *argv[])
+{
+	uint32_t chipId[3] = {0};
+	chipId[0] =*(volatile unsigned long *)(0x1ffff7e8);
+	chipId[1] =*(volatile unsigned long *)(0x1ffff7ec);
+	chipId[2] =*(volatile unsigned long *)(0x1ffff7f0);
+	
+	printf("MCU UID: %08x-%08x-%08x",chipId[0],chipId[1],chipId[2]);
+	
+	return 0;
 }
 
 /*********************************/
@@ -360,8 +445,9 @@ static xcmd_t cmds[] =
     {"delcmd",  cmd_delete_cmd,  "delete cmd [val]",         NULL},
     {"delkey",  cmd_delete_key,  "delete key [val]",         NULL},
     {"color",   cmd_print_color, "printf color text",        NULL},
-		{"setvar",  setvar_cmd,      "Setting variable values eg: setvar a 5",  NULL},
-		{"showvar", showvar_cmd,      "show var",        NULL},
+    {"setvar",  cmd_setvar,      "setvar [var] [val]",       NULL},
+		{"showvar", cmd_showvar,     "showvar [var|var.*]",      NULL},
+		//{"uid", 	  cmd_showuid,     "showuid",      NULL},
 #endif
 };
 
