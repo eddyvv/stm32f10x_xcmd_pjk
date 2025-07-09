@@ -27,6 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "xcmd.h"
 #include "i2c.h"
+#include "adc.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -193,19 +194,18 @@ void StartDefaultTask(void *argument)
 * @retval None
 */
 /* USER CODE END Header_StartTask02 */
-extern int g_debug_level;
 void StartTask02(void *argument)
 {
-	int i = 0;
-	uint8_t I2C_sendBuf[10] = {0,1,2,3,4,5,6,7,8,9};
   /* USER CODE BEGIN StartTask02 */
+	extern uint16_t g_adc_value[15];
   /* Infinite loop */
   for(;;)
   {
+		HAL_ADC_Start_DMA(&hadc1,(uint32_t *)g_adc_value,sizeof(g_adc_value));
 		//printf("i = %d\r\n", i++);
 		//HAL_I2C_Master_Transmit(&hi2c1, 0x01, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);
 		//HAL_I2C_Master_Transmit(&hi2c2, 0x02, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);
-    osDelay(1000);
+    osDelay(500);
   }
   /* USER CODE END StartTask02 */
 }
@@ -223,7 +223,7 @@ void StartTask03(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osDelay(100);
+    osDelay(1000);
   }
   /* USER CODE END StartTask03 */
 }

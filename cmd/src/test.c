@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include "xcmd.h"
 #include "test.h"
+#include "cmsis_os.h"
+
+#include "adc.h"
+#include "tim.h"
 
 #define EXIT_MESSAGE() xcmd_print(g_cmder, "press \"q\" or \"Q\" to exit!\r\n")
 
@@ -29,6 +33,9 @@
         }                            \
     while (0);
 
+extern osMutexId_t VarMutexHandle;
+				
+				
 static uint8_t param_check(int need, int argc, char*argv[])
 {
     uint8_t i,ret = 0;
@@ -179,8 +186,8 @@ static DeviceConfig g_device_config = {
 };
 
 static VarEntry var_table[] = {
-    {"system.debug", 	    &g_debug_level,                 VAR_TYPE_INT, 		0,      "System debug level (0-3)", NULL, NULL},
-    {"system.temp", 	    &g_system_temp,                 VAR_TYPE_FLOAT, 	0,      "System temperature"},
+    {"g_debug_level", 	    &g_debug_level,                 VAR_TYPE_INT, 		  0,      "System debug level (0-3)", NULL, NULL},
+    {"g_system_temp", 	    &g_system_temp,                 VAR_TYPE_FLOAT, 	  0,      "System temperature"},
     
     {"device.debug",        &g_device_config.debug_level,   VAR_TYPE_INT,       0,      "Device debug level"},
     {"device.threshold",    &g_device_config.threshold,     VAR_TYPE_FLOAT,     0,      "Device threshold"},
@@ -222,7 +229,7 @@ static void showvar_print_value(const VarEntry *entry)
 }
 
 int cmd_setvar(int argc, char **argv)
-	{
+{
     if (argc != 3)
 		{
         printf("Usage: setvar <variable_path> <value>\r\n");
@@ -232,78 +239,102 @@ int cmd_setvar(int argc, char **argv)
 
     const char *var_path = argv[1];
     const char *value_str = argv[2];
+    VarEntry *entry = NULL;
+    int ret = -1;
     
     for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
 		{
         if (strcmp(var_table[i].name, var_path) == 0)
 				{
-            switch (var_table[i].type)
-						{
-                case VAR_TYPE_INT:
-								{
-                    int value = atoi(value_str);
-                    if (var_table[i].validator && !var_table[i].validator(&value, value_str))
-										{
-                        printf("Invalid value for %s\r\n", var_path);
-                        return -1;
-                    }
-                    *(int *)var_table[i].ptr = value;
-                    break;
-                }
-                
-								case VAR_TYPE_FLOAT:
-								{
-                    float value = atof(value_str);
-                    if (var_table[i].validator && !var_table[i].validator(&value, value_str))
-										{
-                        printf("Invalid value for %s\r\n", var_path);
-                        return -1;
-                    }
-                    *(float *)var_table[i].ptr = value;
-                    break;
-                }
-								
-                case VAR_TYPE_STRING:
-								{
-                    if (strlen(value_str) >= var_table[i].size)
-										{
-                        printf("Value too long, max %zu chars\r\n", var_table[i].size-1);
-                        return -1;
-                    }
-                    strncpy((char *)var_table[i].ptr, value_str, var_table[i].size-1);
-                    ((char *)var_table[i].ptr)[var_table[i].size-1] = '\0';
-                    break;
-                }
-								
-                case VAR_TYPE_BOOL:
-								{
-                    bool value = (strcasecmp(value_str, "true") == 0 || 
-                                 (strcasecmp(value_str, "on") == 0) || 
-                                 (atoi(value_str) != 0));
-                    *(bool *)var_table[i].ptr = value;
-                    break;
-                }
-								
-                case VAR_TYPE_CUSTOM:
-                    if (var_table[i].validator)
-										{
-                        if (!var_table[i].validator(var_table[i].ptr, value_str))
-												{
-                            printf("Invalid value for %s\r\n", var_path);
-                            return -1;
-                        }
-                    }
-                    break;
-            }
-            
-            printf("Set %s = ", var_path);
-            showvar_print_value(&var_table[i]);
-            return 0;
+            entry = &var_table[i];
+            break;
         }
     }
     
-    printf("Variable '%s' not found\r\n", var_path);
-    return -1;
+    if (entry == NULL)
+		{
+        printf("Variable '%s' not found\r\n", var_path);
+        return -1;
+    }
+
+//    if (osMutexAcquire(VarMutexHandle, 100) != osOK)
+//		{
+//        printf("Error: Could not acquire lock\r\n");
+//        return -1;
+//    }
+    
+    do
+		{
+        switch (entry->type)
+				{
+            case VAR_TYPE_INT:
+						{
+                int value = atoi(value_str);
+                if (entry->validator && !entry->validator(&value, value_str))
+								{
+                    printf("Invalid value for %s\r\n", var_path);
+                    break;
+                }
+                *(int *)entry->ptr = value;
+                ret = 0;
+                break;
+            }
+                
+            case VAR_TYPE_FLOAT:
+						{
+                float value = atof(value_str);
+                if (entry->validator && !entry->validator(&value, value_str))
+								{
+                    printf("Invalid value for %s\r\n", var_path);
+                    break;
+                }
+                *(float *)entry->ptr = value;
+                ret = 0;
+                break;
+            }
+                
+            case VAR_TYPE_STRING:
+						{
+                if (strlen(value_str) >= entry->size)
+								{
+                    printf("Value too long, max %zu chars\r\n", entry->size-1);
+                    break;
+                }
+                strncpy((char *)entry->ptr, value_str, entry->size-1);
+                ((char *)entry->ptr)[entry->size-1] = '\0';
+                ret = 0;
+                break;
+            }
+                
+            case VAR_TYPE_BOOL:
+						{
+                bool value = ((strcasecmp(value_str, "true") == 0) || 
+                              (strcasecmp(value_str, "on") == 0) || 
+                              (atoi(value_str) != 0));
+                *(bool *)entry->ptr = value;
+                ret = 0;
+                break;
+            }
+                
+            case VAR_TYPE_CUSTOM:
+                if (entry->validator && !entry->validator(entry->ptr, value_str))
+								{
+                    printf("Invalid value for %s\r\n", var_path);
+                    break;
+                }
+                ret = 0;
+                break;
+        }
+        
+        if (ret == 0)
+				{
+            printf("Set %s = ", var_path);
+            showvar_print_value(entry);
+        }
+    } while (0);
+    
+    //osMutexRelease(VarMutexHandle);
+    return ret;
 }
 
 
@@ -391,6 +422,21 @@ int cmd_showuid(int argc, char *argv[])
 	return 0;
 }
 
+int cmd_getvolt(int argc, char *argv[])
+{
+	adc_getval();
+	
+	return 0;
+}
+
+
+int cmd_top(int argc, char *argv[])
+{
+	cpu_top();
+	
+	return 0;
+}
+
 /*********************************/
 
 
@@ -447,16 +493,18 @@ static xcmd_t cmds[] =
     {"color",   cmd_print_color, "printf color text",        NULL},
     {"setvar",  cmd_setvar,      "setvar [var] [val]",       NULL},
 		{"showvar", cmd_showvar,     "showvar [var|var.*]",      NULL},
-		//{"uid", 	  cmd_showuid,     "showuid",      NULL},
+		{"getvolt", cmd_getvolt,     "get mcu voltage information:getvolt",      NULL},
+		{"top",     cmd_top,         "display mcu usage:top",          NULL},
+	// {"uid", 	  cmd_showuid,     "showuid",      NULL},
 #endif
 };
 
 static xcmd_key_t keys[] = 
 {
 #ifndef ENABLE_XCMD_EXPORT
-    {KEY_CTR_Q, cmd_ctr_q, "ctr+q", NULL},
-		{KEY_CTR_C, cmd_ctr_c, "ctr+c", NULL},
-		{KEY_CTR_L, cmd_ctr_l, "ctr+l", NULL},
+	{KEY_CTR_Q, cmd_ctr_q, "ctr+q", NULL},
+	{KEY_CTR_C, cmd_ctr_c, "ctr+c", NULL},
+	{KEY_CTR_L, cmd_ctr_l, "ctr+l", NULL},
 #endif
 };
 

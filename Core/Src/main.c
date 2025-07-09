@@ -19,7 +19,10 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
+#include "adc.h"
+#include "dma.h"
 #include "i2c.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -70,7 +73,8 @@ void uart_printf(UART_HandleTypeDef *huart, const char *fmt, ...);
 
 I2C_AppTypedef I2CIns;
 uint8_t aRxBuffer;
-
+uint16_t g_adc_value[15]={0};
+volatile long long FreeRTOSRunTimeTicks;
 /* USER CODE END 0 */
 
 /**
@@ -102,9 +106,12 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_USART3_UART_Init();
   MX_I2C2_Init();
   MX_I2C1_Init();
+  MX_ADC1_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
 	xcmd_init(cmd_get_char, cmd_put_char);
   test_cmd_init();
@@ -115,6 +122,9 @@ int main(void)
 	
 	HAL_I2C_Slave_Receive_IT(&hi2c1, I2CIns.i2c[0].RxBuf, I2CIns.i2c[0].RxLen);
 	HAL_I2C_Slave_Receive_IT(&hi2c2, I2CIns.i2c[1].RxBuf, I2CIns.i2c[1].RxLen);
+	
+	HAL_ADCEx_Calibration_Start(&hadc1);
+		HAL_TIM_Base_Start_IT(&htim2); 
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -130,6 +140,7 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+
   while (1)
   {
       //uart_printf(&huart3,"hello xtic!!!! \n");
@@ -149,6 +160,7 @@ void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+  RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
 
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
@@ -175,6 +187,12 @@ void SystemClock_Config(void)
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
 
   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_ADC;
+  PeriphClkInit.AdcClockSelection = RCC_ADCPCLK2_DIV6;
+  if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
   {
     Error_Handler();
   }
@@ -238,7 +256,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     HAL_IncTick();
   }
   /* USER CODE BEGIN Callback 1 */
-
+	if(htim->Instance == TIM2)
+	{
+		FreeRTOSRunTimeTicks++;
+	}
   /* USER CODE END Callback 1 */
 }
 
@@ -251,6 +272,7 @@ void Error_Handler(void)
   /* USER CODE BEGIN Error_Handler_Debug */
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
+	printf("%s\r\n", __func__);
   while (1)
   {
   }
