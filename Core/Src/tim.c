@@ -142,6 +142,6 @@ void cpu_top(void)
 
 	printf("Task       Running_Count        Utilization\r\n");
 	printf("%s", pcWriteBuffer);
-	printf("---------------------------------------------\r\n\n");
+	printf("---------------------------------------------\r\n");
 }
 /* USER CODE END 1 */

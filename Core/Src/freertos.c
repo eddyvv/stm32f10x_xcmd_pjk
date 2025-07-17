@@ -205,7 +205,7 @@ void StartTask02(void *argument)
 		//printf("i = %d\r\n", i++);
 		//HAL_I2C_Master_Transmit(&hi2c1, 0x01, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);
 		//HAL_I2C_Master_Transmit(&hi2c2, 0x02, I2C_sendBuf, sizeof(I2C_sendBuf), 1000);
-    osDelay(500);
+    osDelay(100);
   }
   /* USER CODE END StartTask02 */
 }

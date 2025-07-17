@@ -22,7 +22,7 @@ static int cmd_help(int argc, char* argv[])
     xcmd_t *p = NULL;
     XCMD_CMD_FOR_EACH(p)
     {
-        xcmd_print("%-20s %s\r\n",p->name, p->help);
+        xcmd_print("%-20s - %s\r\n",p->name, p->help);
     }
     return 0;
 }
@@ -41,10 +41,11 @@ static int cmd_keys(int argc, char* argv[])
 static int cmd_logo(int argc, char* argv[])
 {
     char *log = "\
- _  _  ___  __  __  ____  \r\n\
-( \\/ )/ __)(  \\/  )(  _ \\ \r\n\
- )  (( (__  )    (  )(_) )\r\n\
-(_/\\_)\\___)(_/\\/\\_)(____/\r\n ";
+  ___  __  __  ____  \r\n\
+ / __)(  \\/  )(  _ \\ \r\n\
+( (__  )    (  )(_) )\r\n\
+ \\___)(_/\\/\\_)(____/\r\n ";
+		printf("\r\n");
     xcmd_print("%s", log);
     xcmd_print("\r\n%-10s %s %s\r\n","Build" ,__DATE__,  __TIME__);
     xcmd_print("%-10s %s\r\n","Version", VERSION);

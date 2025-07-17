@@ -14,6 +14,7 @@
 
 #include "adc.h"
 #include "tim.h"
+#include "i2c.h"
 
 #define EXIT_MESSAGE() xcmd_print(g_cmder, "press \"q\" or \"Q\" to exit!\r\n")
 
@@ -199,13 +200,13 @@ static VarEntry var_table[] = {
 static void showvar_print_value(const VarEntry *entry)
 {
     if (entry->printer)
-		{
+	{
         entry->printer(entry->ptr);
         return;
     }
 
     switch (entry->type)
-		{
+	{
         case VAR_TYPE_INT:
             printf("%d\r\n", *(int *)entry->ptr);
             break;
@@ -231,9 +232,9 @@ static void showvar_print_value(const VarEntry *entry)
 int cmd_setvar(int argc, char **argv)
 {
     if (argc != 3)
-		{
-        printf("Usage: setvar <variable_path> <value>\r\n");
-        printf("Example: setvar device.name \"NewDevice\"\r\n");
+	{
+        printf("Usage:\r\n\tsetvar <variable_path> <value>\r\n");
+        printf("\tExample: setvar device.name \"NewDevice\"\r\n");
         return -1;
     }
 
@@ -243,16 +244,16 @@ int cmd_setvar(int argc, char **argv)
     int ret = -1;
     
     for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
-		{
+	{
         if (strcmp(var_table[i].name, var_path) == 0)
-				{
+		{
             entry = &var_table[i];
             break;
         }
     }
     
     if (entry == NULL)
-		{
+	{
         printf("Variable '%s' not found\r\n", var_path);
         return -1;
     }
@@ -264,14 +265,14 @@ int cmd_setvar(int argc, char **argv)
 //    }
     
     do
-		{
+	{
         switch (entry->type)
-				{
+		{
             case VAR_TYPE_INT:
-						{
+			{
                 int value = atoi(value_str);
                 if (entry->validator && !entry->validator(&value, value_str))
-								{
+				{
                     printf("Invalid value for %s\r\n", var_path);
                     break;
                 }
@@ -281,10 +282,10 @@ int cmd_setvar(int argc, char **argv)
             }
                 
             case VAR_TYPE_FLOAT:
-						{
+			{
                 float value = atof(value_str);
                 if (entry->validator && !entry->validator(&value, value_str))
-								{
+				{
                     printf("Invalid value for %s\r\n", var_path);
                     break;
                 }
@@ -294,9 +295,9 @@ int cmd_setvar(int argc, char **argv)
             }
                 
             case VAR_TYPE_STRING:
-						{
+			{
                 if (strlen(value_str) >= entry->size)
-								{
+				{
                     printf("Value too long, max %zu chars\r\n", entry->size-1);
                     break;
                 }
@@ -307,7 +308,7 @@ int cmd_setvar(int argc, char **argv)
             }
                 
             case VAR_TYPE_BOOL:
-						{
+			{
                 bool value = ((strcasecmp(value_str, "true") == 0) || 
                               (strcasecmp(value_str, "on") == 0) || 
                               (atoi(value_str) != 0));
@@ -318,7 +319,7 @@ int cmd_setvar(int argc, char **argv)
                 
             case VAR_TYPE_CUSTOM:
                 if (entry->validator && !entry->validator(entry->ptr, value_str))
-								{
+				{
                     printf("Invalid value for %s\r\n", var_path);
                     break;
                 }
@@ -327,7 +328,7 @@ int cmd_setvar(int argc, char **argv)
         }
         
         if (ret == 0)
-				{
+		{
             printf("Set %s = ", var_path);
             showvar_print_value(entry);
         }
@@ -341,12 +342,12 @@ int cmd_setvar(int argc, char **argv)
 int cmd_showvar(int argc, char *argv[])
 {
     if (argc == 1)
-		{
+	{
         // 显示所有变量
         printf("Available variables:\r\n");
         printf("===================\r\n");
         for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
-				{
+		{
             printf("%-20s = ", var_table[i].name);
             showvar_print_value(&var_table[i]);
         }
@@ -354,7 +355,7 @@ int cmd_showvar(int argc, char *argv[])
     }
     
     if (argc != 2)
-		{
+	{
         printf("Usage: showvar [variable_path]\r\n");
         return -1;
     }
@@ -363,13 +364,13 @@ int cmd_showvar(int argc, char *argv[])
     
     // 支持通配符*
     if (strcmp(var_path, "*") == 0)
-		{
+	{
         return cmd_showvar(1, NULL);
     }
     
     // 支持前缀匹配 (如 "device.*")
     if (strstr(var_path, ".*"))
-		{
+	{
         char path_copy[64];
         strncpy(path_copy, var_path, sizeof(path_copy)-1);
         path_copy[sizeof(path_copy)-1] = '\0';
@@ -378,9 +379,9 @@ int cmd_showvar(int argc, char *argv[])
         int found = 0;
         
         for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
-				{
+		{
             if (strncmp(var_table[i].name, prefix, strlen(prefix)) == 0)
-						{
+			{
                 printf("%-20s = ", var_table[i].name);
                 showvar_print_value(&var_table[i]);
                 found = 1;
@@ -388,7 +389,7 @@ int cmd_showvar(int argc, char *argv[])
         }
         
         if (!found)
-				{
+		{
             printf("No variables matching '%s.*'\r\n", prefix);
             return -1;
         }
@@ -397,9 +398,9 @@ int cmd_showvar(int argc, char *argv[])
     
     // 精确查找
     for (size_t i = 0; i < sizeof(var_table)/sizeof(var_table[0]); i++)
-		{
+	{
         if (strcmp(var_table[i].name, var_path) == 0)
-				{
+		{
             printf("%-20s = ", var_table[i].name);
             showvar_print_value(&var_table[i]);
             return 0;
@@ -437,24 +438,149 @@ int cmd_top(int argc, char *argv[])
 	return 0;
 }
 
+int cmd_reset(int argc, char *argv[])
+{ 
+	printf("resetting ...\r\n");
+	
+	__set_FAULTMASK(1);
+	NVIC_SystemReset(); 
+	
+	return 0;
+}
+
+static void i2c_usage(void)
+{
+	char *usage = "\
+	\r\nUsage:\r\n\
+	i2c reset - re-init the i2c controller\r\n\
+	i2c bus [muxchannel] - show i2c bus info\r\n\
+	i2c speed [speed]\r\n\
+	i2c mwrite <bus> <dev> <data> - i2c master write\r\n\
+	i2c mread <bus> <dev> <reg> [len] - i2c master read\r\n";
+	printf("%s", usage);
+}
+
+int cmd_i2c(int argc, char *argv[])
+{
+	if (argc < 2)
+	{
+		i2c_usage();
+		return -1;
+	}
+	
+	if(strcmp(argv[1], "reset") == 0)
+	{
+		if(strcmp(argv[2], "1") == 0)
+			i2c_reset(&hi2c1);
+		else if(strcmp(argv[2], "2") == 0)
+			i2c_reset(&hi2c2);
+		else
+		{
+			printf("i2c reset 1 or 2");
+			return -1;
+		}
+		printf("i2c reset i2c%s", argv[2]);
+	}
+	else if(strcmp(argv[1], "bus") == 0)
+	{
+		printf("bus %d:\ti2c%d@%x\r\n", 1, 1, *(uint32_t *)&hi2c1);
+		printf("bus %d:\ti2c%d@%x", 2, 2, *(uint32_t *)&hi2c2);
+	}
+	else if(strcmp(argv[1], "speed") == 0)	/* 查看速率 */
+	{
+		printf("i2c1 current bus speed %d\r\n", hi2c1.Init.ClockSpeed);
+		printf("i2c2 current bus speed %d", hi2c2.Init.ClockSpeed);
+	}
+//	else if(strcmp(argv[1], "probe") == 0)	/* 探测设备 */
+//	{
+//		for (int i=1; i<128; i++)
+//		{
+//			printf("Valid chip addresses:");
+//			if(HAL_I2C_IsDeviceReady(&hi2c1, (uint16_t)(i), 2, 2) == HAL_OK)
+//			{
+//			  printf("0x%X ", i);
+//			}
+//		}
+//	}
+	/* i2c mwrite <bus> <devAddr> <data> */
+	else if(strcmp(argv[1], "mwrite") == 0)	/* 主设备写 */
+	{
+		if(argc < 5)
+		{
+			printf("i2c mwrite <bus> <dev> <data>");
+			return -1;
+		}
+		else
+		{
+			I2C_HandleTypeDef *hi2c;
+			if(strcmp(argv[2], "1") == 0)
+			{
+				hi2c = &hi2c1;
+			}
+			else if(strcmp(argv[2], "2") == 0)
+			{
+				hi2c = &hi2c2;
+			}
+			else
+			{
+				printf("i2c bus is 1 or 2");
+				return -1;
+			}
+			if(HAL_I2C_Master_Transmit(hi2c, atoi(argv[2]), (uint8_t *)argv[3], strlen(argv[3]), 1000) != HAL_OK)
+			{
+				printf("i2c%d mwrite 0x%x %s error!!!", atoi(argv[2]), atoi(argv[3]), argv[4]);
+				return -1;
+			}
+			printf("i2c%d master write %s  size %d", atoi(argv[2]), argv[4], strlen(argv[3]));
+		}
+	}
+	/* i2c mread <bus> <devAddr> <regAddr> [len] */
+	else if(strcmp(argv[1], "mread") == 0)	/* 主设备读 */
+	{
+		if(argc < 5)
+		{
+			printf("i2c mread <bus> <dev> <reg> [len]");
+			return -1;
+		}
+		else
+		{
+			
+		}
+		printf("i2c master read");
+	}
+	else if(strcmp(argv[1], "swrite") == 0)
+	{
+		printf("i2c slave write");
+	}
+	else if(strcmp(argv[1], "sread") == 0)
+	{
+		printf("i2c slave read");
+	}
+	
+	return 0;
+}
+
 /*********************************/
 
 
 static int cmd_ctr_q(void* pv)
 {
-    xcmd_print("this is ctr+q");
+    xcmd_print("this is ctr+q\r\n");
+	printf("%s",XCMD_DEFAULT_PROMPT);
     return 0;
 }
 
 static int cmd_ctr_c(void* pv)
 {
     xcmd_print("^C\r\n");
+	printf("%s",XCMD_DEFAULT_PROMPT);
     return 0;
 }
 
 static int cmd_ctr_l(void* pv)
 {
     xcmd_exec("clear");
+	printf("%s",XCMD_DEFAULT_PROMPT);
     return 0;
 }
 
@@ -492,10 +618,12 @@ static xcmd_t cmds[] =
     {"delkey",  cmd_delete_key,  "delete key [val]",         NULL},
     {"color",   cmd_print_color, "printf color text",        NULL},
     {"setvar",  cmd_setvar,      "setvar [var] [val]",       NULL},
-		{"showvar", cmd_showvar,     "showvar [var|var.*]",      NULL},
-		{"getvolt", cmd_getvolt,     "get mcu voltage information:getvolt",      NULL},
-		{"top",     cmd_top,         "display mcu usage:top",          NULL},
-	// {"uid", 	  cmd_showuid,     "showuid",      NULL},
+	{"showvar", cmd_showvar,     "showvar [var|var.*]",      NULL},
+	{"getvolt", cmd_getvolt,     "get mcu voltage information:getvolt",      NULL},
+	{"top",     cmd_top,         "display mcu usage:top",          NULL},
+	{"reset",   cmd_reset,       "reboot the machine",          NULL},
+	{"i2c",     cmd_i2c,         "i2c cmd",          NULL},
+	{"uid", 	cmd_showuid,     "showuid",      NULL},
 #endif
 };
 

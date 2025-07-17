@@ -314,36 +314,46 @@ extern uint16_t g_adc_value[15];
 void adc_getval(void)
 {
 	int i = 0;
+	char *adc_ch_name[] = {"VCCINT_0.9V", "VCC_1.8V", "MGTAVCCAUX_1.8V", "MGTAVCC_0.9V",
+				"MGTAVTT_1.2V", "P_A_1.2V", "DDR4_G0_VTT", "DDR4_G0_VERF", "VCC_2.5V",
+				"NULL", "NULL", "VCC_3.3V", "VCC_12V", "Internal Temperature", "Internal Voltage"};
 	if(g_adc_dma_sta)
 	{
 		for(i = 0;i < 7;i++)
-			printf("ADC_CH%2d adc_value:%4d  Voltage:%4.2fV\r\n",i, g_adc_value[i], g_adc_value[i]*3.3f/4096);
+			printf("ADC_CH%2d adc_value:%4d  Voltage:%4.2fV\t\t%s\r\n",i, g_adc_value[i], 
+				g_adc_value[i]*3.3f/4096, adc_ch_name[i]);
 		
-		/* 有分压 */
+		/* 分压 */
 		for(i = 7;i < 8;i++)
-			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\r\n",i, g_adc_value[i], g_adc_value[i]*3.3f/4096/(1.8f/(1.8f+1.8f)));
+			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\t\t%s\r\n",i, g_adc_value[i], 
+				g_adc_value[i]*3.3f/4096/(1.8f/(1.8f+1.8f)), adc_ch_name[i]);
 		
 		for(i = 8;i < 11;i++)
-			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\r\n",i, g_adc_value[i], g_adc_value[i]*3.3f/4096);
+			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\t\t%s\r\n",i, g_adc_value[i], 
+				g_adc_value[i]*3.3f/4096, adc_ch_name[i]);
 		
-		/* 有分压 */
+		/* 分压 */
 		for(i = 11;i < 12;i++)
-			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\r\n",i, g_adc_value[i], g_adc_value[i]*3.3f/4096/(1.8f/(1.8f+3.6f)));
+			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\t\t%s\r\n",i, g_adc_value[i], 
+				g_adc_value[i]*3.3f/4096/(1.8f/(1.8f+3.6f)), adc_ch_name[i]);
 		
-		/* 有分压 */
+		/* 分压 */
 		for(i = 12;i < 13;i++)
-			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\r\n",i, g_adc_value[i], g_adc_value[i]*3.3f/4096/(2.05f/(2.05f+8.2f)));
+			printf("ADC_CH%2d adc_value:%4d  Voltage:%2.2fV\t\t%s\r\n",i, g_adc_value[i], 
+				g_adc_value[i]*3.3f/4096/(2.05f/(2.05f+8.2f)), adc_ch_name[i]);
 		
-		/* 内部电压及温度计算存在问题 */
+		/* 内部温度 */
 		for(i = 13;i < 14;i++)
-			printf("ADC_CH%2d adc_value:%4d  temperature:%2.2f\r\n",i, g_adc_value[i], (1.43f-(float)g_adc_value[i]*(3.3f/4096))/0.0043f + 25);
+			printf("ADC_CH%2d adc_value:%4d  temperature:%2.2f\t%s\r\n",i, g_adc_value[i], 
+				(1.43f-(float)g_adc_value[i]*(3.3f/4096))/0.0043f + 25, adc_ch_name[i]);
 	
+		/* 内部电压 */
 		for(i = 14;i < 15;i++)
-		printf("ADC_CH%2d adc_value:%4d  vdda:%2.2fV vrefint:%.2fV\r\n",i, g_adc_value[i], (3.3f * 1430)/g_adc_value[i], (g_adc_value[i]*(3.3f * VREFINT_CAL)/g_adc_value[i])/4095);
+			printf("ADC_CH%2d adc_value:%4d  Vdda:%2.2fV Vrefint:%.2fV\t%s\r\n",i, g_adc_value[i], (3.3f * 1430)/g_adc_value[i], 
+				(g_adc_value[i]*(3.3f * VREFINT_CAL)/g_adc_value[i])/4095, adc_ch_name[i]);
 			
 		g_adc_dma_sta = 0;
 		memset(g_adc_value, 0, 15*4);
-		printf("\r\n");
 	}
 }
 
@@ -351,7 +361,7 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
 {
 	if(hadc->Instance==ADC1)
 	{
-    g_adc_dma_sta = 1;
+		g_adc_dma_sta = 1;
 	}
 }
 

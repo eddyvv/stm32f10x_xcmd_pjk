@@ -114,17 +114,17 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
 	xcmd_init(cmd_get_char, cmd_put_char);
-  test_cmd_init();
+	test_cmd_init();
 	test_keys_init();
 	I2C_InstanceInit(&I2CIns);
 	
-  HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
+	HAL_UART_Receive_IT(&huart3, (uint8_t*)&aRxBuffer, 1);
 	
 	HAL_I2C_Slave_Receive_IT(&hi2c1, I2CIns.i2c[0].RxBuf, I2CIns.i2c[0].RxLen);
 	HAL_I2C_Slave_Receive_IT(&hi2c2, I2CIns.i2c[1].RxBuf, I2CIns.i2c[1].RxLen);
-	
+
 	HAL_ADCEx_Calibration_Start(&hadc1);
-		HAL_TIM_Base_Start_IT(&htim2); 
+	HAL_TIM_Base_Start_IT(&htim2); 
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -231,7 +231,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 	if(huart->Instance == USART3)
 	{
 		xrngPutForce(uartRxRngID, (char)aRxBuffer);
-		
 		HAL_UART_Receive_IT(&huart3, (uint8_t *)&aRxBuffer, 1);
 	}
 }

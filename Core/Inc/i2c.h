@@ -62,7 +62,10 @@ void MX_I2C1_Init(void);
 void MX_I2C2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
+extern I2C_HandleTypeDef hi2c1;
+extern I2C_HandleTypeDef hi2c2;
 void I2C_InstanceInit(I2C_AppTypedef *i2cins);
+void i2c_reset(I2C_HandleTypeDef *hi2c);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

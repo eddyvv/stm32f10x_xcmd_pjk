@@ -24,6 +24,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "FreeRTOS.h"
+#include "task.h"
 /* USER CODE END 0 */
 
 I2C_HandleTypeDef hi2c1;
@@ -251,5 +253,71 @@ void HAL_I2C_SlaveRxCpltCallback(I2C_HandleTypeDef *hi2c)
 	}
 }
 
+void i2c_reset(I2C_HandleTypeDef *hi2c)
+{
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
+	if(hi2c->Instance==I2C1)
+	{
+		/**	I2C1 GPIO Configuration
+		PB6     ------> I2C1_SCL
+		PB7     ------> I2C1_SDA
+		*/
+		GPIO_InitStruct.Pin = GPIO_PIN_6|GPIO_PIN_7;
+		GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
+		GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+		HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_6 | GPIO_PIN_7, GPIO_PIN_SET);
+
+		// SCL PB6 拉高
+		for (uint8_t i = 0; i < 10; i++)
+		{
+			if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8) == GPIO_PIN_SET)
+				break;
+			vTaskDelay(10);
+		}
+
+		/* 归还总线控制权 */
+		GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
+		HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+		/* 复位I2C */
+		hi2c1.Instance->CR1 |= I2C_CR1_SWRST;
+		hi2c1.Instance->CR1 &= ~I2C_CR1_SWRST;
+
+		/* 重新初始化I2C */
+		MX_I2C1_Init();
+	}
+	else if(hi2c->Instance==I2C2)
+	{
+		/**	I2C2 GPIO Configuration
+		PB10     ------> I2C2_SCL
+		PB11     ------> I2C2_SDA
+		*/
+		GPIO_InitStruct.Pin = GPIO_PIN_10|GPIO_PIN_11;
+		GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
+		GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+		HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10 | GPIO_PIN_11, GPIO_PIN_SET);
+
+		// SCL PB10 拉高
+		for (uint8_t i = 0; i < 10; i++)
+		{
+			if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_10) == GPIO_PIN_SET)
+				break;
+			vTaskDelay(10);
+		}
+
+		/* 归还总线控制权 */
+		GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
+		HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+		/* 复位I2C */
+		hi2c2.Instance->CR1 |= I2C_CR1_SWRST;
+		hi2c2.Instance->CR1 &= ~I2C_CR1_SWRST;
+
+		/* 重新初始化I2C */
+		MX_I2C2_Init();
+	}
+}
 
 /* USER CODE END 1 */

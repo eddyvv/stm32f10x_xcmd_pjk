@@ -721,7 +721,8 @@ void xcmd_init( int (*get_c)(uint8_t*), int (*put_c)(uint8_t))
         {
             default_cmds_init();
             default_keys_init();
-						xcmd_exec("logo");
+			xcmd_exec("logo");
+			printf("%s",XCMD_DEFAULT_PROMPT);
             //xcmd_unregister_cmd("logo");
         }
         g_xcmder._initOK = 1;
