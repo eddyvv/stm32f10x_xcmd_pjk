@@ -705,7 +705,7 @@ void xcmd_init( int (*get_c)(uint8_t*), int (*put_c)(uint8_t))
 	if(get_c && put_c)
 	{
         g_xcmder.io.get_c = get_c;
-		    g_xcmder.io.put_c = put_c;
+		g_xcmder.io.put_c = put_c;
         g_xcmder.io.read_fd = -1;
         g_xcmder.io.write_fd = -1;
 
