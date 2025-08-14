@@ -4,12 +4,13 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-	
+	#include <stdint.h>
 	
 /* 写操作 */
-#define OPTICAL_MODULE_READ_ADDRESS 0xA0
+#define OPTICAL_MODULE_WRITE_ADDRESS 0xA0
 /* 读操作 */
-#define OPTICAL_MODULE_WRITE_ADDRESS 0xA1
+#define OPTICAL_MODULE_READ_ADDRESS 0xA1
+
 	
 #define RECV_CH_SD_REG           0x03	/* 接收通道SD寄存器 */
 #define TEMPERATURE_ALARM_REG    0x06	/* 温度告警寄存器 */
@@ -35,7 +36,7 @@ extern "C" {
 
 
 
-
+void OPTICAL_ReadByte(uint8_t optAddr, uint8_t *mData, uint16_t Size);
 
 
 #ifdef __cplusplus

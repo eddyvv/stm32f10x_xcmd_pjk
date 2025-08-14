@@ -229,7 +229,7 @@ static void showvar_print_value(const VarEntry *entry)
     }
 }
 
-int cmd_setvar(int argc, char **argv)
+static int cmd_setvar(int argc, char **argv)
 {
     if (argc != 3)
 	{
@@ -339,7 +339,7 @@ int cmd_setvar(int argc, char **argv)
 }
 
 
-int cmd_showvar(int argc, char *argv[])
+static int cmd_showvar(int argc, char *argv[])
 {
     if (argc == 1)
 	{
@@ -411,7 +411,7 @@ int cmd_showvar(int argc, char *argv[])
     return -1;
 }
 
-int cmd_showuid(int argc, char *argv[])
+static int cmd_showuid(int argc, char *argv[])
 {
 	uint32_t chipId[3] = {0};
 	chipId[0] =*(volatile unsigned long *)(0x1ffff7e8);
@@ -423,7 +423,7 @@ int cmd_showuid(int argc, char *argv[])
 	return 0;
 }
 
-int cmd_getvolt(int argc, char *argv[])
+static int cmd_getvolt(int argc, char *argv[])
 {
 	adc_getval();
 	
@@ -431,14 +431,14 @@ int cmd_getvolt(int argc, char *argv[])
 }
 
 
-int cmd_top(int argc, char *argv[])
+static int cmd_top(int argc, char *argv[])
 {
 	cpu_top();
 	
 	return 0;
 }
 
-int cmd_reset(int argc, char *argv[])
+static int cmd_reset(int argc, char *argv[])
 { 
 	printf("resetting ...\r\n");
 	
@@ -456,11 +456,11 @@ static void i2c_usage(void)
 	i2c bus [muxchannel] - show i2c bus info\r\n\
 	i2c speed [speed]\r\n\
 	i2c mwrite <bus> <dev> <data> - i2c master write\r\n\
-	i2c mread <bus> <dev> <reg> [len] - i2c master read\r\n";
+	i2c mread <bus> <dev> <len> - i2c master read\r\n";
 	printf("%s", usage);
 }
 
-int cmd_i2c(int argc, char *argv[])
+static int cmd_i2c(int argc, char *argv[])
 {
 	if (argc < 2)
 	{
@@ -526,7 +526,7 @@ int cmd_i2c(int argc, char *argv[])
 				printf("i2c bus is 1 or 2");
 				return -1;
 			}
-			if(HAL_I2C_Master_Transmit(hi2c, atoi(argv[2]), (uint8_t *)argv[3], strlen(argv[3]), 1000) != HAL_OK)
+			if(HAL_I2C_Master_Transmit(hi2c, atoi(argv[3]), (uint8_t *)argv[4], strlen(argv[4]), 1000) != HAL_OK)
 			{
 				printf("i2c%d mwrite 0x%x %s error!!!", atoi(argv[2]), atoi(argv[3]), argv[4]);
 				return -1;
@@ -539,22 +539,44 @@ int cmd_i2c(int argc, char *argv[])
 	{
 		if(argc < 5)
 		{
-			printf("i2c mread <bus> <dev> <reg> [len]");
+			printf("i2c mread <bus> <dev> <len>");
 			return -1;
 		}
 		else
 		{
+			I2C_HandleTypeDef *hi2c;
+			if(strcmp(argv[2], "1") == 0)
+			{
+				hi2c = &hi2c1;
+			}
+			else if(strcmp(argv[2], "2") == 0)
+			{
+				hi2c = &hi2c2;
+			}
+			else
+			{
+				printf("i2c bus is 1 or 2");
+				return -1;
+			}
 			
+			uint8_t *pData = calloc(1, atoi(argv[4]));
+			
+			if(HAL_I2C_Master_Receive(hi2c, (uint16_t)atoi(argv[3]), pData, (uint16_t)atoi(argv[3]), 50000) != HAL_OK)
+			{
+				printf("i2c%d mread 0x%x error!!!", atoi(argv[2]), atoi(argv[3]));
+				return -1;
+			}
+			printf("i2c%d master mread 0x%x  size %d:%s", atoi(argv[2]), (uint16_t)atoi(argv[3]), atoi(argv[4]), pData);
 		}
-		printf("i2c master read");
+		printf("i2c master read(Not yet completed)");
 	}
 	else if(strcmp(argv[1], "swrite") == 0)
 	{
-		printf("i2c slave write");
+		printf("i2c slave write(Not yet completed)");
 	}
 	else if(strcmp(argv[1], "sread") == 0)
 	{
-		printf("i2c slave read");
+		printf("i2c slave read(Not yet completed)");
 	}
 	
 	return 0;
