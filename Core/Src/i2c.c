@@ -320,4 +320,23 @@ void i2c_reset(I2C_HandleTypeDef *hi2c)
 	}
 }
 
+
+int get_i2c_handle(const char *bus_str, I2C_HandleTypeDef **hi2c_ptr)
+{
+    if (strcmp(bus_str, "1") == 0)
+	{
+        *hi2c_ptr = &hi2c1;
+    }
+	else if (strcmp(bus_str, "2") == 0)
+	{
+        *hi2c_ptr = &hi2c2;
+    }
+	else
+	{
+        printf("Invalid I2C bus number. Use '1' or '2'\n");
+        return -1;
+    }
+    return 0;
+}
+
 /* USER CODE END 1 */

@@ -448,7 +448,7 @@ static int cmd_reset(int argc, char *argv[])
 	return 0;
 }
 
-static void i2c_usage(void)
+static void _cmd_i2c_usage(void)
 {
 	char *usage = "\
 	\r\nUsage:\r\n\
@@ -462,26 +462,24 @@ static void i2c_usage(void)
 
 static int cmd_i2c(int argc, char *argv[])
 {
+	I2C_HandleTypeDef *hi2c = NULL;
+	
 	if (argc < 2)
 	{
-		i2c_usage();
+		_cmd_i2c_usage();
 		return -1;
 	}
 	
-	if(strcmp(argv[1], "reset") == 0)
+	if(strcmp(argv[1], "reset") == 0)	/* 复位i2c总线控制器 */
 	{
-		if(strcmp(argv[2], "1") == 0)
-			i2c_reset(&hi2c1);
-		else if(strcmp(argv[2], "2") == 0)
-			i2c_reset(&hi2c2);
-		else
-		{
-			printf("i2c reset 1 or 2");
+		if(get_i2c_handle(argv[2], &hi2c) != 0)
 			return -1;
-		}
+		
+		i2c_reset(&hi2c2);
+		
 		printf("i2c reset i2c%s", argv[2]);
 	}
-	else if(strcmp(argv[1], "bus") == 0)
+	else if(strcmp(argv[1], "bus") == 0)	/* 查看总线 */
 	{
 		printf("bus %d:\ti2c%d@%x\r\n", 1, 1, *(uint32_t *)&hi2c1);
 		printf("bus %d:\ti2c%d@%x", 2, 2, *(uint32_t *)&hi2c2);
@@ -491,18 +489,18 @@ static int cmd_i2c(int argc, char *argv[])
 		printf("i2c1 current bus speed %d\r\n", hi2c1.Init.ClockSpeed);
 		printf("i2c2 current bus speed %d", hi2c2.Init.ClockSpeed);
 	}
-//	else if(strcmp(argv[1], "probe") == 0)	/* 探测设备 */
-//	{
-//		for (int i=1; i<128; i++)
-//		{
-//			printf("Valid chip addresses:");
-//			if(HAL_I2C_IsDeviceReady(&hi2c1, (uint16_t)(i), 2, 2) == HAL_OK)
-//			{
-//			  printf("0x%X ", i);
-//			}
-//		}
-//	}
-	/* i2c mwrite <bus> <devAddr> <data> */
+	else if(strcmp(argv[1], "probe") == 0)	/* 探测设备 */
+	{
+		for (int i=1; i<128; i++)
+		{
+			printf("Valid chip addresses:");
+			if(HAL_I2C_IsDeviceReady(&hi2c1, (uint16_t)(i), 2, 2) == HAL_OK)
+			{
+			  printf("0x%X ", i);
+			}
+		}
+	}
+	/* i2c mwrite <bus> <dev> <data> */
 	else if(strcmp(argv[1], "mwrite") == 0)	/* 主设备写 */
 	{
 		if(argc < 5)
@@ -512,20 +510,9 @@ static int cmd_i2c(int argc, char *argv[])
 		}
 		else
 		{
-			I2C_HandleTypeDef *hi2c;
-			if(strcmp(argv[2], "1") == 0)
-			{
-				hi2c = &hi2c1;
-			}
-			else if(strcmp(argv[2], "2") == 0)
-			{
-				hi2c = &hi2c2;
-			}
-			else
-			{
-				printf("i2c bus is 1 or 2");
+			if(get_i2c_handle(argv[2], &hi2c) != 0)
 				return -1;
-			}
+			
 			if(HAL_I2C_Master_Transmit(hi2c, atoi(argv[3]), (uint8_t *)argv[4], strlen(argv[4]), 1000) != HAL_OK)
 			{
 				printf("i2c%d mwrite 0x%x %s error!!!", atoi(argv[2]), atoi(argv[3]), argv[4]);
@@ -534,7 +521,7 @@ static int cmd_i2c(int argc, char *argv[])
 			printf("i2c%d master write %s  size %d", atoi(argv[2]), argv[4], strlen(argv[3]));
 		}
 	}
-	/* i2c mread <bus> <devAddr> <regAddr> [len] */
+	/* i2c mread <bus> <dev> <len> */
 	else if(strcmp(argv[1], "mread") == 0)	/* 主设备读 */
 	{
 		if(argc < 5)
@@ -544,20 +531,8 @@ static int cmd_i2c(int argc, char *argv[])
 		}
 		else
 		{
-			I2C_HandleTypeDef *hi2c;
-			if(strcmp(argv[2], "1") == 0)
-			{
-				hi2c = &hi2c1;
-			}
-			else if(strcmp(argv[2], "2") == 0)
-			{
-				hi2c = &hi2c2;
-			}
-			else
-			{
-				printf("i2c bus is 1 or 2");
+			if(get_i2c_handle(argv[2], &hi2c) != 0)
 				return -1;
-			}
 			
 			uint8_t *pData = calloc(1, atoi(argv[4]));
 			
@@ -570,8 +545,26 @@ static int cmd_i2c(int argc, char *argv[])
 		}
 		printf("i2c master read(Not yet completed)");
 	}
+	/* i2c swrite <bus> <dev> <data> */
 	else if(strcmp(argv[1], "swrite") == 0)
 	{
+//		if(argc < 5)
+//		{
+//			printf("i2c swrite <bus> <data>");
+//			return -1;
+//		}
+//		else
+//		{
+//			if(get_i2c_handle(argv[2], &hi2c) != 0)
+//				return -1;
+//			
+//			if(HAL_I2C_Slave_Transmit(hi2c, (uint8_t *)atoi(argv[3]), strlen(argv[4]), 1000) != HAL_OK)
+//			{
+//				printf("i2c%d mwrite 0x%x %s error!!!", atoi(argv[2]), atoi(argv[3]), argv[4]);
+//				return -1;
+//			}
+//			printf("i2c%d master write %s  size %d", atoi(argv[2]), argv[4], strlen(argv[3]));
+//		}
 		printf("i2c slave write(Not yet completed)");
 	}
 	else if(strcmp(argv[1], "sread") == 0)
@@ -634,18 +627,18 @@ XCMD_EXPORT_CMD(color,   cmd_print_color, "printf color text")
 static xcmd_t cmds[] = 
 {
 #ifndef ENABLE_XCMD_EXPORT
-    {"history", cmd_history,     "show history list",        NULL},
-    {"example", cmd_example,     "example [-f|-i|-s] [val]", NULL},
-    {"delcmd",  cmd_delete_cmd,  "delete cmd [val]",         NULL},
-    {"delkey",  cmd_delete_key,  "delete key [val]",         NULL},
-    {"color",   cmd_print_color, "printf color text",        NULL},
-    {"setvar",  cmd_setvar,      "setvar [var] [val]",       NULL},
-	{"showvar", cmd_showvar,     "showvar [var|var.*]",      NULL},
+    {"history", cmd_history,     "show history list",        	NULL},
+    {"example", cmd_example,     "example [-f|-i|-s] [val]", 	NULL},
+    {"delcmd",  cmd_delete_cmd,  "delete cmd [val]",         	NULL},
+    {"delkey",  cmd_delete_key,  "delete key [val]",         	NULL},
+    {"color",   cmd_print_color, "printf color text",        	NULL},
+    {"setvar",  cmd_setvar,      "setvar [var] [val]",       	NULL},
+	{"showvar", cmd_showvar,     "showvar [var|var.*]",      	NULL},
 	{"getvolt", cmd_getvolt,     "get mcu voltage information:getvolt",      NULL},
-	{"top",     cmd_top,         "display mcu usage:top",          NULL},
+	{"top",     cmd_top,         "display mcu usage:top",       NULL},
 	{"reset",   cmd_reset,       "reboot the machine",          NULL},
-	{"i2c",     cmd_i2c,         "i2c cmd",          NULL},
-	{"uid", 	cmd_showuid,     "showuid",      NULL},
+	{"i2c",     cmd_i2c,         "i2c cmd",          			NULL},
+	{"uid", 	cmd_showuid,     "showuid",      				NULL},
 #endif
 };
 

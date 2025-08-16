@@ -66,6 +66,7 @@ extern I2C_HandleTypeDef hi2c1;
 extern I2C_HandleTypeDef hi2c2;
 void I2C_InstanceInit(I2C_AppTypedef *i2cins);
 void i2c_reset(I2C_HandleTypeDef *hi2c);
+int get_i2c_handle(const char *bus_str, I2C_HandleTypeDef **hi2c_ptr);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus
